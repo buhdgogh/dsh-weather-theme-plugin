@@ -1,0 +1,6 @@
+Part of the snow renderer in client.js was adapted from dsh-winter-theme-plugin
+by ZhangXT and contributors, licensed under Apache-2.0.
+https://github.com/buhdgogh/dsh-winter-theme-plugin/tree/9e5a1b88b2b4e436cdfd20c73bcc6842aa0c071efddc8bb7bf3e5633372fdec3
+
+Changes include precipitation and wind scaling, static rendering, and shared
+playback and cleanup for weather scenes.

@@ -6,6 +6,7 @@ window.__ModuleLoader__.load({
     const inject = ['theme', 'slots', 'locale', 'remote', 'remote.settings']
     const storageKey = name + ':v1'
     const settingsSlot = 'settings.general.item'
+    const weatherSlots = ['conversation.session.header.utilities', 'conversation.hero.options']
     const refreshInterval = 15 * 60_000
     const settingsNamespace = 'weather-theme'
     const locationTimeout = 12_000
@@ -33,6 +34,7 @@ window.__ModuleLoader__.load({
         saved: '正在显示缓存天气。', choose: '开启自动定位或手动选城市，即可联动天气。',
         updated: '更新时间', mode: '效果', animated: '动态', static: '静态', off: '关闭效果',
         reduced: '已按系统设置减少动态效果。', preview: '预览天气', live: '跟随当地天气',
+        previewTag: '预览', cacheTag: '缓存',
         sun: '晴天', night: '晴夜', rain: '雨天', snow: '雪天', fog: '雾天',
         mostly: '大致晴朗', partly: '局部多云', cloudy: '阴天', drizzle: '毛毛雨',
         freezing: '冻雨', showers: '阵雨', snowShowers: '阵雪', storm: '雷暴',
@@ -53,6 +55,7 @@ window.__ModuleLoader__.load({
         saved: 'Showing cached weather.', choose: 'Enable automatic location or choose a city to follow its weather.',
         updated: 'Updated', mode: 'Effects', animated: 'Dynamic', static: 'Static', off: 'Effects off',
         reduced: 'System reduced-motion preference is active.', preview: 'Preview weather', live: 'Follow local weather',
+        previewTag: 'Preview', cacheTag: 'Cached',
         sun: 'Clear', night: 'Clear night', rain: 'Rain', snow: 'Snow', fog: 'Fog',
         mostly: 'Mostly clear', partly: 'Partly cloudy', cloudy: 'Overcast', drizzle: 'Drizzle',
         freezing: 'Freezing rain', showers: 'Rain showers', snowShowers: 'Snow showers', storm: 'Thunderstorm',
@@ -64,29 +67,40 @@ window.__ModuleLoader__.load({
 
     const scenes = {
       sun: [
-        'radial-gradient(ellipse at 14% 7%, #ffdfa1, transparent 51%), linear-gradient(152deg,#6fb7f4,#d2ecfc 58%,#ffe5c8)',
-        '#deeffb', '#252b48', '#d4e9f6', '#253448',
+        'radial-gradient(circle at 87% 12%, #fff8db 0 24px, #ffde84 26px, #ffb55c 54px, transparent 190px), radial-gradient(ellipse at 100% 0%, #ffce7d, transparent 56%), linear-gradient(153deg,#72bbfa,#d8f0ff 54%,#ffca93)',
+        '#f3f5ef', '#222539', '#e3f0f7', '#29374a',
+        ['#fff7e7', '#674003', '#b5651e'], ['#332a20', '#ffdb9b', '#e8a44d'],
       ],
       night: [
-        'radial-gradient(ellipse at 83% 10%, #2b5895, transparent 43%), linear-gradient(145deg,#08152e,#162950 61%,#274878)',
-        '#e2eaf6', '#131e37', '#d8e3f4', '#192947',
+        'radial-gradient(circle at 86% 13%, #e9efff 0 19px, #9eabea 22px, #637ad17a 25px, transparent 86px), radial-gradient(ellipse at 100% 6%, #303978, transparent 52%), linear-gradient(141deg,#07142e,#192956 62%,#534d91)',
+        '#e4e9fc', '#11172c', '#d8e0f6', '#192443',
+        ['#eaeaff', '#353779', '#6764bb'], ['#212343', '#e1dcff', '#a39cf5'],
       ],
       cloud: [
-        'radial-gradient(ellipse at 74% 6%, #d8e9fa, transparent 51%), linear-gradient(150deg,#768ca3,#bcc8d4 65%,#d5e2ec)',
-        '#e7edf3', '#262f40', '#dce5ee', '#1a293c',
+        'radial-gradient(ellipse 43% 26% at 92% 3%, #f0f3fc, transparent 90%), radial-gradient(ellipse at 80% 0%, #9aaac7, transparent 53%), linear-gradient(150deg,#7585a3,#b9c3d4 65%,#dae3ec)',
+        '#e7edf3', '#202735', '#dce5ee', '#1a293c',
+        ['#edf0f5', '#37465d', '#73839d'], ['#293344', '#dfe7f5', '#9baac3'],
       ],
       rain: [
-        'radial-gradient(ellipse at 69% 89%, #68b0bf, transparent 45%), linear-gradient(163deg,#263750,#516f91 62%,#21394f)',
-        '#e2ecf5', '#172536', '#d6e6f5', '#202d41',
+        'radial-gradient(ellipse 54% 23% at 85% 102%, #68e0e7, transparent), radial-gradient(ellipse at 90% 8%, #164f68, transparent 53%), linear-gradient(163deg,#122c41,#347992 64%,#17485f)',
+        '#dceef2', '#112732', '#d3e8ef', '#17303f',
+        ['#e2f5f7', '#0b505e', '#328d9c'], ['#142e39', '#adf1f2', '#5dcad7'],
       ],
       snow: [
-        'radial-gradient(ellipse at 95% 8%, #7dbbe6, transparent 51%), radial-gradient(ellipse at 6% 91%, #c2b6e3, transparent 51%), linear-gradient(135deg,#6c91ae,#aacbde 60%,#cbd9eb)',
-        '#eaf2fa', '#182639', '#dfeaf7', '#203149',
+        'radial-gradient(ellipse at 95% 4%, #b9eaff, transparent 46%), radial-gradient(ellipse at 2% 93%, #b9a0f1, transparent 53%), linear-gradient(135deg,#547ba5,#98cdea 62%,#edf8ff)',
+        '#ebf4ff', '#1d253c', '#e2eafc', '#23314d',
+        ['#eff7ff', '#294e83', '#648cc5'], ['#23334b', '#d0ecff', '#8db8ee'],
       ],
       fog: [
-        'radial-gradient(ellipse at 72% 84%, #afc7bf, transparent 53%), linear-gradient(161deg,#556d78,#849da0 57%,#adc0b8)',
-        '#e8efed', '#1c2c30', '#e0ebea', '#263539',
+        'radial-gradient(ellipse at 75% 89%, #dfe5c9, transparent 52%), linear-gradient(165deg,#576a62,#9caf9f 61%,#cbd0b7)',
+        '#ecefe4', '#222c28', '#e2e8d9', '#28372f',
+        ['#eef3e7', '#3c542e', '#73895c'], ['#28362c', '#dbeecb', '#a3b987'],
       ],
+    }
+    const weatherIcons = { sun: '☀︎', night: '☾', cloud: '☁︎', rain: '☂︎', snow: '❄︎', fog: '≋' }
+    const composerLights = {
+      sun: '86% 0%', night: '95% 12%', cloud: '48% 0%',
+      rain: '100% 98%', snow: '3% 0%', fog: '51% 100%',
     }
 
     const styles = `
@@ -94,11 +108,17 @@ window.__ModuleLoader__.load({
       #dsh-weather-sky { position: fixed; inset: 0; z-index: 2; overflow: hidden; user-select: none; }
       #dsh-weather-sky .dsh-weather-scene {
         position: absolute; inset: 0; opacity: 0; transition: opacity .55s ease;
-        mask-image: radial-gradient(ellipse 63% 63% at 51% 48%, rgb(0 0 0 / .13) 26%, rgb(0 0 0 / .7) 100%);
+        mask-image: radial-gradient(ellipse 58% 58% at 50% 48%, rgb(0 0 0 / .1) 30%,
+          rgb(0 0 0 / .21) 58%, #000 100%);
       }
-      #dsh-weather-sky .is-current { opacity: .53; }
-      body[data-ds-dark-theme] #dsh-weather-sky .is-current { opacity: .66; }
+      #dsh-weather-sky .is-current { opacity: .72; }
+      body[data-ds-dark-theme] #dsh-weather-sky .is-current { opacity: .8; }
       #dsh-weather-sky .dsh-weather-scene canvas { position: absolute; width: 100%; height: 100%; inset: 0; }
+      #dsh-weather-sky [data-scene="rain"]::before {
+        content: ""; position: absolute; inset: 73% -8% -6%;
+        background: repeating-linear-gradient(176deg, transparent 0 22px, #a2e5f244 23px, transparent 26px 39px);
+        mask-image: linear-gradient(transparent, #000);
+      }
       #dsh-weather-sky .dsh-weather-fog {
         position: absolute; inset: -18% -25%;
         background: radial-gradient(ellipse 55% 16% at 26% 66%, #ddebe8cc, transparent),
@@ -124,6 +144,34 @@ window.__ModuleLoader__.load({
       @media (prefers-reduced-motion: reduce) {
         #dsh-weather-sky .dsh-weather-scene { transition: none; }
         #dsh-weather-sky .dsh-weather-fog { animation: none !important; }
+      }
+      body:has(> #dsh-weather-sky) [data-composer-card] {
+        --dsw-elevation-stroke-color: var(--dsw-weather-rim);
+        background-image: radial-gradient(ellipse at var(--dsw-weather-light-origin),
+          color-mix(in srgb, var(--dsw-weather-rim) 23%, transparent), transparent 66%);
+        box-shadow: var(--dsw-elevation-soft), inset 0 0 0 1px
+          color-mix(in srgb, var(--dsw-weather-rim) 68%, transparent);
+      }
+      body:has(> #dsh-weather-sky) [data-composer-card]:focus-within {
+        box-shadow: var(--dsw-elevation-soft), inset 0 0 0 2px var(--dsw-weather-rim);
+      }
+      .dsh-weather-indicator {
+        box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%;
+        border: 1px solid color-mix(in srgb, var(--dsw-weather-rim, currentColor) 44%, transparent);
+        border-radius: 999px; padding: 3px 9px;
+        color: var(--dsw-weather-ink, var(--dsw-alias-label-secondary));
+        background: var(--dsw-weather-surface, var(--dsw-alias-bg-layer-2));
+        font-size: 12px; line-height: 18px; white-space: nowrap;
+      }
+      .dsh-weather-indicator > :first-child { font-size: 15px; line-height: 1; }
+      .dsh-weather-indicator strong { font-weight: 650; }
+      .dsh-weather-indicator small { font-size: .92em; }
+      .dsh-weather-indicator--shell { display: none; }
+      body:has([data-composer-card]):not(:has(.dsh-weather-indicator--conversation)) .dsh-weather-indicator--shell {
+        display: inline-flex; position: fixed; inset-block-start: 64px; inset-inline-end: 18px; pointer-events: none;
+      }
+      @media (max-width: 480px) {
+        .dsh-weather-indicator .dsh-weather-temperature { display: none; }
       }
       .dsh-weather-setting { color: var(--dsw-alias-label-primary); display: grid; gap: 10px;
         padding: 13px 0; border-bottom: 1px solid var(--dsw-alias-border-l1); }
@@ -628,14 +676,23 @@ window.__ModuleLoader__.load({
     }
 
     function palette(scene, day) {
-      const [, lightBase, darkBase, lightPanel, darkPanel] = scenes[scene]
-      const base = day || scene === 'night' ? darkBase : '#151e30'
+      const [, lightBase, darkBase, lightPanel, darkPanel, light, dark] = scenes[scene]
+      const base = day || scene === 'night' ? darkBase : 'color-mix(in srgb, ' + darkBase + ' 72%, #0d1425)'
       return {
         '--dsw-alias-bg-base': { light: lightBase, dark: base },
         '--dsw-alias-bg-layer-1': { light: lightBase, dark: base },
         '--dsw-alias-bg-module-platform': { light: lightPanel, dark: darkPanel },
         '--dsw-specific-sidebar-fill': { light: lightPanel, dark: darkPanel },
+        '--dsw-specific-input-major': { light: light[0], dark: dark[0] },
+        '--dsw-weather-surface': { light: light[0], dark: dark[0] },
+        '--dsw-weather-ink': { light: light[1], dark: dark[1] },
+        '--dsw-weather-rim': { light: light[2], dark: dark[2] },
+        '--dsw-weather-light-origin': { light: composerLights[scene], dark: composerLights[scene] },
       }
+    }
+
+    function previewReading(state) {
+      return state.mode === 'off' ? undefined : previewWeather[state.preview]
     }
 
     function mountSky(ctx, store, media) {
@@ -667,7 +724,7 @@ window.__ModuleLoader__.load({
 
       function update({ force = false } = {}) {
         const state = store.getSnapshot()
-        const reading = state.preview ? previewWeather[state.preview] : store.activeReading()
+        const reading = previewReading(state) || store.activeReading()
         const visible = !document.hidden
         const animate = state.mode === 'animated' && !media.matches && visible
         root.dataset.motion = state.mode === 'animated' && !media.matches ? 'on' : 'off'
@@ -743,7 +800,30 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function settingComponent(store) {
+    function indicatorComponent(store) {
+      return function WeatherIndicator({ t, placement = 'conversation' }) {
+        const state = useSyncExternalStore(store.subscribe, store.getSnapshot)
+        const preview = previewReading(state)
+        const reading = preview || store.activeReading()
+        if (!reading) return null
+
+        const [scene, label] = condition(reading.code, reading.day)
+        const temperature = preview ? '' : reading.temperature + ' °C'
+        const source = reading.source === 'auto' ? t('location') : state.city?.label
+        const cached = !preview && (['failed', 'saved'].includes(state.weatherStatus) ||
+          (state.locationIssue && reading.source === 'auto'))
+        return h('span', {
+          className: 'dsh-weather-indicator dsh-weather-indicator--' + placement, role: 'status',
+          title: preview ? t('preview') : [source, t(label), temperature].filter(Boolean).join(' · '),
+        },
+        h('span', { 'aria-hidden': 'true' }, weatherIcons[scene]),
+        h('strong', null, t(label)),
+        temperature && h('span', { className: 'dsh-weather-temperature' }, temperature),
+        (preview || cached) && h('small', null, t(preview ? 'previewTag' : 'cacheTag')))
+      }
+    }
+
+    function settingComponent(store, WeatherIndicator) {
       return function WeatherSetting({ t }) {
         const state = useSyncExternalStore(store.subscribe, store.getSnapshot)
         const title = useId()
@@ -762,7 +842,10 @@ window.__ModuleLoader__.load({
         const weatherStatus = state.weatherStatus && t(state.weatherStatus)
         const showCacheNote = reading && (state.weatherStatus === 'failed' || (state.locationIssue && reading.source === 'auto'))
         return h('section', { className: 'dsh-weather-setting', 'aria-labelledby': title },
-          h('h3', { id: title }, t('title')),
+          h('div', row,
+            h('h3', { id: title }, t('title')),
+            previewReading(state) && h(WeatherIndicator, { t, placement: 'settings' }),
+          ),
           h('div', row,
             h('label', null, h('input', { type: 'checkbox', checked: state.auto, disabled: !ready,
               onChange: (event) => store.setAuto(event.currentTarget.checked) }), ' ', t('auto')),
@@ -822,9 +905,18 @@ window.__ModuleLoader__.load({
           store.dispose()
         }
       }, 'weather theme lifecycle')
+      const indicator = indicatorComponent(store)
       ctx.slots.inject(settingsSlot, () => ctx.slots.register({
         name: settingsSlot, id: 'weather-theme', order: 13, locale: name,
-      }, settingComponent(store)))
+      }, settingComponent(store, indicator)))
+      for (const slot of weatherSlots) {
+        ctx.slots.inject(slot, () => ctx.slots.register({
+          name: slot, id: 'weather-status', order: 20, locale: name,
+        }, indicator))
+      }
+      ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+        name: 'shell.overlay', id: 'weather-status', locale: name,
+      }, (props) => h(indicator, { ...props, placement: 'shell' })))
     }
 
     return { name, inject, apply }

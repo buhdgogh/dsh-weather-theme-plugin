@@ -1,6 +1,6 @@
 {
   "name": "dsh-weather-theme-plugin",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "随当地天气变化的 DeepSeek Harness 环境主题",
   "license": "Apache-2.0",
   "type": "module",
@@ -20,6 +20,8 @@
       "platform": "web",
       "inject": [
         "@deepseek-ai/dsh-client-ui-theme",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-layout",
         "@deepseek-ai/dsh-client-ui-settings-general",
         "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-api-settings-controller"

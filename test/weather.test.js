@@ -23,9 +23,8 @@ function harness({ cached = null, desktop, desktopState, response } = {}) {
   const hostWrites = []
   let saved = cached
   let module
-  let setting
+  const slots = new Map()
   let messages
-  let slot
   let serial = 0
   let weatherResponse = response || (async () => ({ current: current(0) }))
 
@@ -117,8 +116,8 @@ function harness({ cached = null, desktop, desktopState, response } = {}) {
       tokens.set(name, values)
       return () => { if (tokens.get(name) === values) tokens.delete(name) }
     } },
-    slots: { inject(name, callback) { slot = name; callback() },
-      register(_spec, component) { setting = component } },
+    slots: { inject(_name, callback) { callback() },
+      register(spec, component) { slots.set(spec.name, component) } },
     locale: { register(_name, value) { messages = value; return () => { messages = null } } },
   })
 
@@ -127,16 +126,19 @@ function harness({ cached = null, desktop, desktopState, response } = {}) {
       ? [node, ...Object.values(node.children || node).flatMap(all)]
       : []
   }
-  function tree() { return all(setting({ t: (key) => messages.zh[key] })) }
+  function render(slot) { return slots.get(slot)({ t: (key) => messages.zh[key] }) }
+  function tree() { return all(render('settings.general.item')) }
   function control(predicate) {
     const node = tree().find((item) => item.props && predicate(item))
     assert.ok(node, 'expected settings control')
     return node
   }
   return {
-    document, window, media, navigator, fixes, requests, tokens, frames, timers, listeners, hostWrites, slot,
+    document, window, media, navigator, fixes, requests, tokens, frames, timers, listeners, hostWrites, slots,
     response(handler) { weatherResponse = handler },
     text: () => tree().flatMap((item) => item.children || []).filter((item) => typeof item === 'string').join(' '),
+    indicatorText: (slot = 'conversation.session.header.utilities') => all(render(slot))
+      .flatMap((item) => item.children || []).filter((item) => typeof item === 'string').join(' '),
     saved: () => JSON.parse(saved),
     scene: () => document.body.children[0]?.children.findLast((item) => item.dataset.scene)?.dataset.scene,
     auto: (checked) => control((item) => item.props.type === 'checkbox').props.onChange({ currentTarget: { checked } }),
@@ -161,7 +163,7 @@ const fix = (latitude, longitude) => ({ coords: { latitude, longitude } })
 
 test('only opt-in locates, refresh uses a fresh fix and rounded coordinates', async () => {
   const app = harness()
-  assert.equal(app.slot, 'settings.general.item')
+  assert.ok(app.slots.has('settings.general.item'))
   assert.equal(app.fixes.length, 0)
   app.auto(true)
   assert.equal(app.fixes.length, 1)
@@ -236,6 +238,7 @@ test('cache and timestamp survive offline refresh and desktop origin changes', a
     assert.equal(app.scene(), 'snow')
     assert.match(app.text(), /最近一次成功结果/)
     assert.match(app.text(), /更新时间/)
+    assert.match(app.indicatorText(), /雪天.*缓存/)
     app.dispose()
   }
 })
@@ -249,6 +252,34 @@ test('rapid desktop settings changes persist the latest selection', async () => 
   await turn()
   assert.equal(app.hostWrites.length, 1)
   assert.equal(JSON.parse(app.hostWrites[0].value.desktopState).mode, 'animated')
+  app.dispose()
+})
+
+test('conversation labels distinguish real and preview weather and each scene styles the composer', async () => {
+  const app = harness()
+  assert.ok(app.slots.has('shell.overlay'))
+  assert.equal(app.indicatorText(), '')
+  app.response(async () => ({ current: current(63) }))
+  await app.selectCity()
+  assert.match(app.indicatorText(), /雨天.*-2.5 °C/)
+  assert.match(app.indicatorText('conversation.hero.options'), /雨天.*-2.5 °C/)
+
+  const backgrounds = new Set()
+  const outlines = new Set()
+  for (const [scene, label] of Object.entries({ sun: '晴天', night: '晴夜', rain: '雨天', snow: '雪天', fog: '雾天' })) {
+    app.preview(scene)
+    assert.match(app.indicatorText(), new RegExp(label + '.*预览'))
+    assert.doesNotMatch(app.indicatorText(), /°C/)
+    const palette = app.tokens.get('dsh-weather-theme-plugin')
+    backgrounds.add(palette['--dsw-specific-input-major'].light)
+    outlines.add(palette['--dsw-weather-rim'].dark)
+  }
+  assert.equal(backgrounds.size, 5)
+  assert.equal(outlines.size, 5)
+  app.mode('off')
+  assert.equal(app.tokens.size, 0)
+  assert.match(app.indicatorText(), /雨天.*-2.5 °C/)
+  assert.doesNotMatch(app.indicatorText(), /预览/)
   app.dispose()
 })
 
